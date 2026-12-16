@@ -211,6 +211,34 @@ table.excel tfoot td{background:#F5F7F3;font-weight:700}
 .quick-btn:active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .range-tip{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5}
 
+/* ===== 对账单长图预览 ===== */
+.rpt-view{position:fixed;inset:0;z-index:95;background:#101614;display:none;flex-direction:column}
+.rpt-view.open{display:flex}
+.rpt-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#18221D;color:#fff;flex:none}
+.rpt-head b{font-size:15px;flex:1;font-weight:700}
+.rpt-head button{border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+.rpt-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 6px}
+.rpt-tip{color:#C2CDC6;font-size:12px;line-height:1.65;background:rgba(255,255,255,.07);border-radius:9px;padding:10px 12px;margin:0 2px 12px}
+.rpt-tip b{color:#fff}
+.rpt-img-wrap{background:#fff;border-radius:10px;overflow:hidden;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+.rpt-img-wrap img{display:block;width:100%;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.rpt-cap{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#F3F7F3;font-size:12px;color:#5E6862}
+.rpt-cap button{border:1px solid #D5DFD7;background:#fff;border-radius:7px;padding:5px 10px;font-size:12px;color:#1D5B49;cursor:pointer}
+.rpt-foot{display:flex;gap:10px;padding:12px 14px;background:#18221D;flex:none}
+.rpt-foot button{flex:1;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;border:none}
+.rpt-foot .solid{background:#fff;color:#1D5B49}
+.rpt-foot .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.32);font-weight:600}
+
+.rpt-pages{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.rpt-pages .pg{flex:0 0 100%;scroll-snap-align:center;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+.rpt-pages img{display:block;width:100%;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.rpt-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}
+.rpt-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.28)}
+.rpt-dots i.on{background:#8ED9B6}
+#txtBody{width:100%;height:58vh;border:none;border-radius:10px;padding:14px;font-size:14px;line-height:1.95;
+  color:#18221D;background:#fff;resize:none;overflow:auto;white-space:pre;
+  -webkit-user-select:auto;user-select:auto;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 @media(min-width:720px){
   .form-grid{grid-template-columns:repeat(5,1fr)}
   .form-grid .full{grid-column:auto}
@@ -382,7 +410,7 @@ table.excel tfoot td{background:#F5F7F3;font-weight:700}
 <!-- 导出日期段弹窗 -->
 <div class="mask" id="exportMask">
   <div class="sheet">
-    <h3>导出账单</h3>
+    <h3>导出对账单</h3>
     <div class="set-item" style="margin-bottom:12px">
       <span class="txt">导出范围：<b id="expScope">全部客户</b></span>
     </div>
@@ -398,9 +426,11 @@ table.excel tfoot td{background:#F5F7F3;font-weight:700}
       <button class="quick-btn" data-q="all">全部</button>
     </div>
     <div class="range-tip" id="expTip"></div>
+    <div class="range-tip" style="margin-top:-4px">文本账单可一键复制发微信；图片账单只有客户名和每天金额，一页就能截完。</div>
     <div class="sheet-actions">
       <button class="btn btn-ghost" id="expCancelBtn">取消</button>
-      <button class="btn btn-primary" id="expOkBtn">导出 CSV</button>
+      <button class="btn btn-ghost" id="expTextBtn">生成文本账单</button>
+      <button class="btn btn-primary" id="expOkBtn">生成图片账单</button>
     </div>
   </div>
 </div>
@@ -416,6 +446,34 @@ table.excel tfoot td{background:#F5F7F3;font-weight:700}
       <button class="btn btn-ghost" id="clientCancelBtn">取消</button>
       <button class="btn btn-primary" id="clientOkBtn">创建并进入</button>
     </div>
+  </div>
+</div>
+
+<!-- 图片账单预览 -->
+<div class="rpt-view" id="rptView">
+  <div class="rpt-head">
+    <b id="rptTitle">图片账单</b>
+    <button id="rptClose">关闭</button>
+  </div>
+  <div class="rpt-body" id="rptBody"></div>
+  <div class="rpt-foot">
+    <button class="solid" id="rptSaveBtn">保存到手机</button>
+  </div>
+</div>
+
+<!-- 文本账单 -->
+<div class="rpt-view" id="txtView">
+  <div class="rpt-head">
+    <b>文本账单</b>
+    <button id="txtClose">关闭</button>
+  </div>
+  <div class="rpt-body">
+    <div class="rpt-tip">点下面「一键复制」直接复制；要是提示复制失败，就<b>长按文字框 → 全选 → 复制</b>，再去微信粘贴。</div>
+    <textarea id="txtBody" readonly spellcheck="false"></textarea>
+  </div>
+  <div class="rpt-foot">
+    <button class="ghost" id="txtSelectBtn">全选</button>
+    <button class="solid" id="txtCopyBtn">一键复制</button>
   </div>
 </div>
 
@@ -806,9 +864,10 @@ function updateExpTip(){
   let recs=state.records.filter(r=>(!s||r.date>=s)&&(!e||r.date<=e));
   if(scope) recs=recs.filter(r=>r.customer===scope);
   const tip=document.getElementById('expTip');
-  if(!s||!e){ tip.textContent=`全部时间范围内共 ${recs.length} 条记录`; return; }
+  const dayCnt=new Set(recs.map(r=>r.date)).size;
+  if(!s||!e){ tip.textContent=`全部时间范围内共 ${recs.length} 条记录 · ${dayCnt} 天`; return; }
   const sum=recs.reduce((a,r)=>a+rawSub(r),0);
-  tip.textContent=`该日期段内 ${recs.length} 条记录，合计 ¥${(Math.round(sum*100)/100).toLocaleString('zh-CN',{minimumFractionDigits:2})}`;
+  tip.textContent=`该日期段内 ${recs.length} 条记录 · ${dayCnt} 天，合计 ¥${(Math.round(sum*100)/100).toLocaleString('zh-CN',{minimumFractionDigits:2})}`;
 }
 
 /* ================= 新建客户 ================= */
@@ -826,96 +885,356 @@ function createClient(){
   closeClientMask(); render(); toast('已创建客户标签');
 }
 
-/* ================= 导出 CSV ================= */
+/* ================= 账单：文本 / 图片 ================= */
 function fmtNum(v,on){ return on?String(Math.round(v)):String(Math.round(v*100)/100); }
 function fmtQty(v){ return String(Math.round(v*100)/100); }
 
-function exportCSV(){
+function billCollect(){
   let start=document.getElementById('expStart').value;
   let end=document.getElementById('expEnd').value;
-  if(state.records.length===0){ toast('还没有可导出的数据'); return; }
-  // 留空即表示不限，自动取数据里的最早期/最晚期
-  if(!start) start=[...state.records].map(r=>r.date).sort()[0];
-  if(!end) end=[...state.records].map(r=>r.date).sort().pop();
-  if(start>end){ toast('开始日期不能晚于结束日期'); return; }
-
-  const scope=state.customer; // null = 全部客户
-  let recs=state.records.filter(r=>r.date>=start&&r.date<=end);
+  const all=state.records;
+  if(!all.length) return {error:'还没有可导出的数据'};
+  const ds=all.map(r=>r.date).sort();
+  if(!start) start=ds[0];
+  if(!end) end=ds[ds.length-1];
+  if(start>end) return {error:'开始日期不能晚于结束日期'};
+  const scope=state.customer;
+  let recs=all.filter(r=>r.date>=start&&r.date<=end);
   if(scope) recs=recs.filter(r=>r.customer===scope);
-  if(recs.length===0){ toast('该日期段内没有账单'); return; }
+  if(!recs.length) return {error:'该日期段内没有账单'};
 
-  recs.sort((a,b)=>{
-    if(a.date!==b.date) return a.date.localeCompare(b.date);
-    if(a.customer!==b.customer) return a.customer.localeCompare(b.customer,'zh');
-    return a.item.localeCompare(b.item,'zh');
-  });
-
-  const lines=[];
-  lines.push(['导出范围',scope?`客户：${scope}`:'全部客户'].map(csvCell).join(','));
-  lines.push(['日期段',`${start} 至 ${end}`].map(csvCell).join(','));
-  lines.push(['导出时间',new Date().toLocaleString('zh-CN')].map(csvCell).join(','));
-  lines.push('');
-
-  // 一、明细
-  lines.push('==== 账单明细 ====');
-  lines.push(['日期','客户','类目','数量','单价','小计','备注'].join(','));
-  recs.forEach(r=>{
-    lines.push([r.date,r.customer,r.item,r.qty,r.price,(r.qty*r.price).toFixed(2),r.note].map(csvCell).join(','));
-  });
-
-  let grandRaw=0, grandQty=0;
-  recs.forEach(r=>{ grandRaw+=rawSub(r); grandQty+=r.qty; });
-
-  if(scope){
-    // 二、单客户：按日汇总
-    const pref=getPref(scope);
-    lines.push('');
-    lines.push(`==== ${scope} · 按日汇总 ====`);
-    lines.push(['日期','条数','当日金额'].join(','));
+  const byC={};
+  recs.forEach(r=>{ (byC[r.customer]=byC[r.customer]||[]).push(r); });
+  const names=Object.keys(byC).sort((a,b)=>a.localeCompare(b,'zh'));
+  const sections=names.map(name=>{
+    const pref=getPref(name);
+    const rows=byC[name];
     const byD={};
-    recs.forEach(r=>{ (byD[r.date]=byD[r.date]||[]).push(r); });
-    Object.keys(byD).sort().forEach(d=>{
+    rows.forEach(r=>{ (byD[r.date]=byD[r.date]||[]).push(r); });
+    const days=Object.keys(byD).sort().map(d=>{
       const g=byD[d];
-      lines.push([d,g.length,fmtNum(g.reduce((s,r)=>s+rawSub(r),0),pref.roundTotal)].map(csvCell).join(','));
+      return {date:d, value:roundVal(g.reduce((s,r)=>s+rawSub(r),0),pref.roundTotal), count:g.length};
     });
-    lines.push(['合计',recs.length,fmtNum(grandRaw,pref.roundTotal)].map(csvCell).join(','));
-    lines.push('');
-    lines.push(['总数量',fmtQty(grandQty),'总金额',fmtNum(grandRaw,pref.roundTotal)].map(csvCell).join(','));
-  }else{
-    // 二、全部客户：按客户汇总
-    lines.push('');
-    lines.push('==== 按客户汇总 ====');
-    lines.push(['客户','记录数','总数量','总金额'].join(','));
-    const byC={};
-    recs.forEach(r=>{ (byC[r.customer]=byC[r.customer]||[]).push(r); });
-    Object.keys(byC).sort((a,b)=>a.localeCompare(b,'zh')).forEach(name=>{
-      const g=byC[name], pref=getPref(name);
-      lines.push([name,g.length,fmtQty(g.reduce((s,r)=>s+r.qty,0)),fmtNum(g.reduce((s,r)=>s+rawSub(r),0),pref.roundTotal)].map(csvCell).join(','));
-    });
-    lines.push(['总计','',fmtQty(grandQty),fmtNum(grandRaw,false)].map(csvCell).join(','));
+    return {name:name, pref:pref, days:days, value:days.reduce((s,d)=>s+d.value,0), count:rows.length};
+  });
+  return {start:start, end:end, scope:scope, sections:sections,
+    grand:{value:sections.reduce((s,x)=>s+x.value,0), count:recs.length, days:new Set(recs.map(r=>r.date)).size}};
+}
 
-    // 三、按日期汇总
-    lines.push('');
-    lines.push('==== 按日期汇总 ====');
-    lines.push(['日期','客户数','记录数','当日金额'].join(','));
-    const byD2={};
-    recs.forEach(r=>{ (byD2[r.date]=byD2[r.date]||[]).push(r); });
-    Object.keys(byD2).sort().forEach(d=>{
-      const g=byD2[d];
-      lines.push([d,new Set(g.map(r=>r.customer)).size,g.length,fmtNum(g.reduce((s,r)=>s+rawSub(r),0),false)].map(csvCell).join(','));
+/* ---------------- 文本账单 ---------------- */
+function billPad(s,n){
+  let w=0; for(const ch of String(s)) w+=(ch.charCodeAt(0)>255?2:1);
+  return s+' '.repeat(Math.max(1,n-w));
+}
+function billTextOf(rep){
+  const L=[];
+  L.push('小龙蔬菜 · 对账单');
+  L.push('客户：'+(rep.scope||'全部客户'));
+  L.push(rep.start+' 至 '+rep.end+'（共 '+rep.grand.days+' 天）');
+  L.push('');
+  rep.sections.forEach(sec=>{
+    if(rep.sections.length>1) L.push('【'+sec.name+'】');
+    sec.days.forEach(d=>{
+      L.push(billPad(prettyDate(d.date),12)+fmtMoney(d.value,sec.pref.roundTotal));
     });
-    lines.push(['总计','',recs.length,fmtNum(grandRaw,false)].map(csvCell).join(','));
+    if(rep.sections.length>1) L.push(billPad('小计',12)+fmtMoney(sec.value,sec.pref.roundTotal));
+    if(rep.sections.length>1) L.push('');
+  });
+  L.push('合计：'+fmtMoney(rep.grand.value, rep.scope?rep.sections[0].pref.roundTotal:false));
+  return L.join('\n');
+}
+function buildTextBill(){
+  const rep=billCollect();
+  if(rep.error){ toast(rep.error); return; }
+  const ta=document.getElementById('txtBody');
+  ta.value=billTextOf(rep);
+  closeExportMask();
+  document.getElementById('txtView').classList.add('open');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>{ try{ ta.focus(); ta.setSelectionRange(0,0); }catch(e){} },80);
+}
+function closeTextView(){
+  document.getElementById('txtView').classList.remove('open');
+  document.body.style.overflow='';
+}
+function copyBillText(){
+  const ta=document.getElementById('txtBody');
+  try{
+    ta.focus(); ta.select(); ta.setSelectionRange(0,ta.value.length);
+  }catch(e){}
+  let ok=false;
+  try{ ok=document.execCommand('copy'); }catch(e){ ok=false; }
+  if(ok){ toast('已复制，去微信粘贴发给客户'); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(()=>toast('已复制，去微信粘贴发给客户'))
+      .catch(()=>toast('复制失败，请长按文字框全选复制'));
+    return;
+  }
+  toast('复制失败，请长按文字框全选复制');
+}
+
+/* ---------------- 图片账单（内容多时自动分页，可左右翻） ---------------- */
+function billRR(ctx,x,y,w,h,r){
+  const rad=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rad,y); ctx.lineTo(x+w-rad,y); ctx.quadraticCurveTo(x+w,y,x+w,y+rad);
+  ctx.lineTo(x+w,y+h-rad); ctx.quadraticCurveTo(x+w,y+h,x+w-rad,y+h);
+  ctx.lineTo(x+rad,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-rad);
+  ctx.lineTo(x,y+rad); ctx.quadraticCurveTo(x,y,x+rad,y);
+  ctx.closePath();
+}
+function billRowsOf(rep){
+  const rows=[], multi=rep.sections.length>1;
+  rep.sections.forEach(sec=>{
+    if(multi) rows.push({t:'sec', sec:sec, h:46});
+    sec.days.forEach(d=>rows.push({t:'day', sec:sec, d:d, h:38}));
+    if(multi) rows.push({t:'sub', sec:sec, h:38});
+  });
+  return rows;
+}
+const BILL_GEO={W:880, SC:2, PAD:44, HEAD:132, GAP:24, TOTAL:108, FOOT:40, BOT:14, MAXH:1180};
+function billPageList(rep){
+  const rows=billRowsOf(rep), g=BILL_GEO;
+  const budget=g.MAXH-g.HEAD-g.GAP-g.GAP-g.TOTAL-g.FOOT-g.BOT;
+  const pages=[]; let cur=[], h=0;
+  rows.forEach(r=>{
+    const need=(r.t==='sec')?(r.h+38):r.h;
+    if(cur.length && h+need>budget){ pages.push(cur); cur=[]; h=0; }
+    cur.push(r); h+=r.h;
+  });
+  if(cur.length) pages.push(cur);
+  return pages;
+}
+function billDrawPage(rep, rows, idx, total){
+  const g=BILL_GEO, W=g.W, SC=g.SC, PAD=g.PAD;
+  const F='"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif';
+  const f=(w,s)=>w+' '+s+'px '+F;
+  const G='#1D5B49', INK='#18221D', INK2='#5A655E', MUT='#8B948E', LINE='#E9ECE7', MONEY='#B8552F', SOFT='#F6F9F6';
+  const last=(idx===total);
+  const cont=(idx>1 && rows.length && rows[0].t!=='sec')?rows[0].sec.name:'';
+  const sum=rows.reduce((s,r)=>s+r.h,0)+(cont?28:0);
+  const h=Math.ceil(g.HEAD+g.GAP+sum+g.GAP+(last?g.TOTAL:0)+g.FOOT+g.BOT);
+
+  const cv=document.createElement('canvas');
+  cv.width=Math.round(W*SC); cv.height=Math.round(h*SC);
+  const ctx=cv.getContext('2d');
+  ctx.scale(SC,SC);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,h);
+
+  /* 表头 */
+  ctx.fillStyle=G; ctx.fillRect(0,0,W,g.HEAD);
+  ctx.textAlign='left'; ctx.font=f('600',12); ctx.fillStyle='rgba(255,255,255,.62)';
+  ctx.fillText('小龙蔬菜 · 对账单',PAD,34);
+  ctx.textAlign='right'; ctx.fillStyle='rgba(255,255,255,.55)';
+  ctx.fillText(rep.start+' 至 '+rep.end+(total>1?('　'+idx+'/'+total):''),W-PAD,34);
+  const name=rep.scope||'全部客户';
+  let size=28; ctx.textAlign='left'; ctx.fillStyle='#fff'; ctx.font=f('800',size);
+  while(size>18 && ctx.measureText(name).width>W-PAD*2-20){ size-=2; ctx.font=f('800',size); }
+  ctx.fillText(name,PAD,78);
+  ctx.font=f('400',12); ctx.fillStyle='rgba(255,255,255,.6)';
+  ctx.fillText('共 '+rep.grand.days+' 天 · '+rep.grand.count+' 笔',PAD,110);
+
+  /* 明细 */
+  const RX=W-PAD-4;
+  let y=g.HEAD+g.GAP;
+  if(cont){
+    ctx.textAlign='left'; ctx.font=f('600',12); ctx.fillStyle=MUT;
+    ctx.fillText('↳ '+cont+'（续上页）',PAD,y+18);
+    y+=28;
+  }
+  rows.forEach(r=>{
+    if(r.t==='sec'){
+      ctx.fillStyle=SOFT; ctx.fillRect(PAD-8,y,W-(PAD-8)*2,r.h);
+      ctx.textAlign='left'; ctx.font=f('700',17); ctx.fillStyle=INK;
+      ctx.fillText(r.sec.name,PAD+6,y+31);
+      ctx.textAlign='right'; ctx.font=f('400',12); ctx.fillStyle=MUT;
+      ctx.fillText('共 '+r.sec.days.length+' 天',W-PAD-6,y+31);
+      ctx.textAlign='left';
+    }else if(r.t==='day'){
+      const base=y+r.h/2+5.5;
+      ctx.textAlign='left'; ctx.font=f('400',15); ctx.fillStyle=INK;
+      ctx.fillText(prettyDate(r.d.date),PAD,base);
+      ctx.textAlign='right'; ctx.font=f('700',15); ctx.fillStyle=MONEY;
+      ctx.fillText(fmtMoney(r.d.value,r.sec.pref.roundTotal),RX,base);
+      ctx.textAlign='left';
+      ctx.strokeStyle=LINE; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(PAD,y+r.h-.5); ctx.lineTo(W-PAD,y+r.h-.5); ctx.stroke();
+    }else{
+      const base=y+r.h/2+5;
+      ctx.textAlign='left'; ctx.font=f('500',13); ctx.fillStyle=INK2;
+      ctx.fillText('小计',PAD,base);
+      ctx.textAlign='right'; ctx.font=f('700',16); ctx.fillStyle=MONEY;
+      ctx.fillText(fmtMoney(r.sec.value,r.sec.pref.roundTotal),RX,base);
+      ctx.textAlign='left';
+      ctx.strokeStyle=LINE; ctx.beginPath();
+      ctx.moveTo(PAD,y+r.h-.5); ctx.lineTo(W-PAD,y+r.h-.5); ctx.stroke();
+    }
+    y+=r.h;
+  });
+
+  /* 合计 / 接下页 */
+  y+=g.GAP;
+  if(last){
+    const tx=PAD-8, tw=W-(PAD-8)*2;
+    billRR(ctx,tx,y,tw,g.TOTAL,12); ctx.fillStyle=G; ctx.fill();
+    ctx.textAlign='left'; ctx.font=f('600',12); ctx.fillStyle='rgba(255,255,255,.72)';
+    ctx.fillText('合计金额',tx+22,y+30);
+    const amt=fmtMoney(rep.grand.value, rep.scope?rep.sections[0].pref.roundTotal:false);
+    let as=30; ctx.font=f('800',as);
+    while(as>20 && ctx.measureText(amt).width>tw-240){ as-=2; ctx.font=f('800',as); }
+    ctx.fillStyle='#fff'; ctx.fillText(amt,tx+22,y+74);
+    ctx.textAlign='right'; ctx.font=f('400',12); ctx.fillStyle='rgba(255,255,255,.75)';
+    ctx.fillText('共 '+rep.grand.days+' 天 · '+rep.grand.count+' 笔',tx+tw-22,y+52);
+    ctx.font=f('400',11); ctx.fillStyle='rgba(255,255,255,.55)';
+    ctx.fillText('制单 '+new Date().toLocaleDateString('zh-CN'),tx+tw-22,y+80);
+    ctx.textAlign='left';
+    y+=g.TOTAL;
   }
 
-  const blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=`${scope||'全部客户'}账单_${start}_${end}.csv`.replace(/\s/g,'');
-  a.click(); URL.revokeObjectURL(a.href);
-  closeExportMask();
-  toast('已导出');
+  /* 页脚 */
+  const fy=y+30;
+  ctx.strokeStyle='#E9ECE7'; ctx.lineWidth=1; ctx.beginPath();
+  ctx.moveTo(PAD,fy-14); ctx.lineTo(W-PAD,fy-14); ctx.stroke();
+  ctx.font=f('400',11); ctx.fillStyle=MUT; ctx.textAlign='left';
+  ctx.fillText('小龙蔬菜 · 对账单'+(total>1?('　第 '+idx+' / '+total+' 张'):'　截屏可直接发给客户'),PAD,fy);
+  if(!last){
+    ctx.textAlign='right'; ctx.font=f('500',11); ctx.fillStyle=MUT;
+    ctx.fillText('接着看下一张 →',W-PAD,fy);
+  }
+  ctx.textAlign='left';
+  return cv;
 }
-function csvCell(v){ v=String(v??''); return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; }
+let billImgs=[];
+function buildImageBill(){
+  const rep=billCollect();
+  if(rep.error){ toast(rep.error); return; }
+  closeExportMask();
+  try{
+    const pages=billPageList(rep);
+    const total=pages.length;
+    const safe=(rep.scope||'全部客户').replace(/[\\/:*?"<>|\s]/g,'');
+    const imgs=[];
+    pages.forEach((rows,i)=>{
+      const cv=billDrawPage(rep,rows,i+1,total);
+      let url='';
+      try{ url=cv.toDataURL('image/png'); }catch(e){ url=''; }
+      cv.width=0; cv.height=0;
+      imgs.push({url:url, name:'账单_'+safe+'_'+rep.start+'_'+rep.end+(total>1?('_第'+(i+1)+'张'):'')+'.png'});
+    });
+    if(!imgs.length || !imgs[0].url || imgs[0].url.length<200){ toast('生成失败，请重试'); return; }
+    billImgs=imgs;
+    showBillPreview(rep);
+  }catch(e){
+    console.error(e);
+    toast('生成失败：'+(e&&e.message?e.message:e));
+  }
+}
+function showBillPreview(rep){
+  const body=document.getElementById('rptBody');
+  const n=billImgs.length;
+  document.getElementById('rptTitle').textContent=(rep.scope||'全部客户')+' · 图片账单';
+  body.innerHTML='';
+  const tip=document.createElement('div');
+  tip.className='rpt-tip';
+  tip.innerHTML=(n>1
+      ?('内容较多，已分成 <b>'+n+' 张</b>，<b>左右滑动</b>逐张查看；每张都能直接截屏发给客户。<br>')
+      :('整张图一屏就能看完，<b>直接截屏</b>就能发给客户。<br>'))
+    +'也可以点下面「保存到手机」，成功后到「<b>文件管理 → 下载</b>」取图。'
+    +'<div id="rptState" style="margin-top:8px;color:#8ED9B6;font-weight:700"></div>';
+  body.appendChild(tip);
+
+  const box=document.createElement('div');
+  box.className='rpt-pages';
+  billImgs.forEach((im,i)=>{
+    const pg=document.createElement('div');
+    pg.className='pg';
+    const img=document.createElement('img');
+    img.src=im.url; img.alt='账单第'+(i+1)+'张';
+    pg.appendChild(img);
+    box.appendChild(pg);
+  });
+  body.appendChild(box);
+
+  if(n>1){
+    const dots=document.createElement('div');
+    dots.className='rpt-dots';
+    for(let i=0;i<n;i++) dots.appendChild(document.createElement('i'));
+    dots.firstChild.className='on';
+    body.appendChild(dots);
+    box.addEventListener('scroll',()=>{
+      const w=box.clientWidth||1;
+      const idx=Math.min(n-1,Math.round(box.scrollLeft/(w+12)));
+      [...dots.children].forEach((d,i)=>d.className=(i===idx?'on':''));
+    });
+  }
+
+  document.getElementById('rptView').classList.add('open');
+  body.scrollTop=0;
+  document.body.style.overflow='hidden';
+}
+function closeReportPreview(){
+  document.getElementById('rptView').classList.remove('open');
+  document.body.style.overflow='';
+  billImgs=[];
+}
+function rptState(msg){
+  const el=document.getElementById('rptState');
+  if(el) el.textContent=msg||'';
+}
+function rptDataURLtoBlob(url){
+  const parts=String(url).split(',');
+  const mime=(parts[0].match(/:(.*?);/)||[])[1]||'image/png';
+  const bin=atob(parts[1]||'');
+  const arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return new Blob([arr],{type:mime});
+}
+function rptBridge(){
+  try{
+    const b=window.BlobDownloader;
+    if(b && typeof b.downloadBase64File==='function') return b;
+  }catch(e){}
+  return null;
+}
+/* 'native' | 'blob' | 'data' | 'none' */
+function rptSaveImage(im){
+  if(!im||!im.url) return 'none';
+  const b=rptBridge();
+  if(b){
+    try{ b.downloadBase64File(im.url.split(',')[1],'image/png',im.name); return 'native'; }catch(e){}
+  }
+  try{
+    const blob=rptDataURLtoBlob(im.url);
+    const u=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=u; a.download=im.name; a.rel='noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ if(a.parentNode) a.parentNode.removeChild(a); },800);
+    return 'blob';
+  }catch(e){}
+  try{
+    const a=document.createElement('a');
+    a.href=im.url; a.download=im.name; a.rel='noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ if(a.parentNode) a.parentNode.removeChild(a); },1200);
+    return 'data';
+  }catch(e){}
+  return 'none';
+}
+function saveBillImage(){
+  if(!billImgs.length){ toast('图片还没生成好'); return; }
+  const n=billImgs.length;
+  if(n>1) toast('正在保存 '+n+' 张…');
+  billImgs.forEach((im,i)=>{
+    setTimeout(()=>{
+      const m=rptSaveImage(im);
+      if(i!==0) return;
+      if(m==='native'){ toast('已保存到「文件管理 → 下载」'); rptState('已保存 '+(n>1?n+' 张，':'')+'到「文件管理 → 下载」'); }
+      else if(m==='none'){ toast('存不了文件，直接截屏也一样用'); rptState('这台手机存不了文件 → 直接截屏每张图发给客户'); }
+      else { toast('已发起保存，去「文件管理 → 下载」看看'); rptState('已发起保存，到「文件管理 → 下载」里找；找不到就截屏'); }
+    }, i*600);
+  });
+}
 
 /* ================= 工具 ================= */
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -992,8 +1311,17 @@ document.getElementById('clientCancelBtn').addEventListener('click',closeClientM
 document.getElementById('clientMask').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeClientMask(); });
 
 document.getElementById('exportBtn').addEventListener('click',openExportMask);
-document.getElementById('expOkBtn').addEventListener('click',exportCSV);
+document.getElementById('expOkBtn').addEventListener('click',buildImageBill);
+document.getElementById('expTextBtn').addEventListener('click',buildTextBill);
 document.getElementById('expCancelBtn').addEventListener('click',closeExportMask);
+document.getElementById('rptClose').addEventListener('click',closeReportPreview);
+document.getElementById('rptSaveBtn').addEventListener('click',saveBillImage);
+document.getElementById('txtClose').addEventListener('click',closeTextView);
+document.getElementById('txtCopyBtn').addEventListener('click',copyBillText);
+document.getElementById('txtSelectBtn').addEventListener('click',()=>{
+  const ta=document.getElementById('txtBody');
+  try{ ta.focus(); ta.select(); ta.setSelectionRange(0,ta.value.length); }catch(e){}
+});
 document.getElementById('exportMask').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeExportMask(); });
 document.getElementById('expStart').addEventListener('change',updateExpTip);
 document.getElementById('expEnd').addEventListener('change',updateExpTip);
